@@ -10,6 +10,7 @@ defmodule GestaoCarmelo.Application do
     children = [
       GestaoCarmeloWeb.Telemetry,
       GestaoCarmelo.Repo,
+      {Oban, Application.fetch_env!(:gestao_carmelo, Oban)},
       {DNSCluster, query: Application.get_env(:gestao_carmelo, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: GestaoCarmelo.PubSub},
       # Start a worker by calling: GestaoCarmelo.Worker.start_link(arg)

@@ -122,7 +122,7 @@ defmodule GestaoCarmeloWeb.Layouts do
         <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4 text-sm">
           <.nav_item
             :if={@is_super_admin}
-            href={~p"/"}
+            href={~p"/admin/clientes"}
             label="Clientes (Admin)"
             icon="hero-building-office-2"
             active={@active_tab == :admin_tenants}

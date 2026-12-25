@@ -82,7 +82,7 @@ defmodule GestaoCarmeloWeb.Router do
         {GestaoCarmeloWeb.UserAuth, :require_active_user},
         {GestaoCarmeloWeb.UserAuth, :require_super_admin}
       ] do
-      # live "/clientes", TenantLive.Index, :index
+        live "/clientes", TenantLive.Index, :index
       # live "/superiores", SuperiorLive.Index, :index
     end
   end

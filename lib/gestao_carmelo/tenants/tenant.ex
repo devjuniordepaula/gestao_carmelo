@@ -17,7 +17,9 @@ defmodule GestaoCarmelo.Tenants.Tenant do
     |> cast(attrs, [:slug, :display_name, :logo_url, :enabled_modules, :active])
     |> validate_required([:slug, :display_name])
     |> update_change(:slug, &String.downcase/1)
-    |> validate_format(:slug, ~r/^[a-z0-9-]+$/, message: "use apenas letras minúsculas, números e hífen")
+    |> validate_format(:slug, ~r/^[a-z0-9-]+$/,
+      message: "use apenas letras minúsculas, números e hífen"
+    )
     |> unique_constraint(:slug)
   end
 end
