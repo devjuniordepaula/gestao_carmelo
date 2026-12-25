@@ -502,4 +502,133 @@ defmodule GestaoCarmeloWeb.CoreComponents do
   def translate_errors(errors, field) when is_list(errors) do
     for {^field, {msg, opts}} <- errors, do: translate_error({msg, opts})
   end
+
+    @doc """
+  Modal reutilizável no tema Carmelo.
+  Fecha via botão X, clique fora ou tecla Escape.
+  """
+  attr :id, :string, required: true
+  attr :show, :boolean, default: false
+  attr :title, :string, default: nil
+  attr :on_cancel, JS, default: %JS{}
+  attr :max_width, :string, default: "max-w-2xl"
+  slot :inner_block, required: true
+  slot :footer
+
+  def carmelo_modal(assigns) do
+    ~H"""
+    <div
+      id={@id}
+      phx-mounted={@show && show_carmelo_modal(@id)}
+      phx-remove={hide_carmelo_modal(@id)}
+      data-cancel={JS.exec(@on_cancel, "phx-remove")}
+      class="relative z-50 hidden"
+    >
+      <div
+        id={"#{@id}-bg"}
+        class="fixed inset-0 bg-[#2C221E]/60 backdrop-blur-[1px] transition-opacity"
+        aria-hidden="true"
+      />
+      <div
+        class="fixed inset-0 overflow-y-auto"
+        aria-labelledby={"#{@id}-title"}
+        role="dialog"
+        aria-modal="true"
+        tabindex="0"
+      >
+        <div class="flex min-h-full items-center justify-center p-4">
+          <div class={["w-full", @max_width]}>
+            <.focus_wrap
+              id={"#{@id}-container"}
+              phx-window-keydown={JS.exec("data-cancel", to: "##{@id}")}
+              phx-key="escape"
+              phx-click-away={JS.exec("data-cancel", to: "##{@id}")}
+              class="relative overflow-hidden rounded-2xl border border-carmelo-medium/20 bg-white shadow-2xl"
+            >
+              <div class="flex items-center justify-between border-b border-carmelo-medium/15 bg-carmelo-light px-6 py-4">
+                <h3 id={"#{@id}-title"} class="text-lg font-semibold text-carmelo-dark">
+                  {@title}
+                </h3>
+                <button
+                  type="button"
+                  phx-click={JS.exec("data-cancel", to: "##{@id}")}
+                  class="rounded-lg p-1.5 text-carmelo-medium hover:bg-carmelo-medium/10 hover:text-carmelo-dark transition"
+                  aria-label="Fechar"
+                >
+                  <.icon name="hero-x-mark" class="size-5" />
+                </button>
+              </div>
+
+              <div class="p-6 text-[#2C221E]">
+                {render_slot(@inner_block)}
+              </div>
+
+              <div
+                :if={@footer != []}
+                class="flex items-center justify-end gap-3 border-t border-carmelo-medium/15 bg-carmelo-light/60 px-6 py-4"
+              >
+                {render_slot(@footer)}
+              </div>
+            </.focus_wrap>
+          </div>
+        </div>
+      </div>
+    </div>
+    """
+  end
+
+  @doc """
+  Diálogo de confirmação reutilizável (substitui confirm() nativo).
+  """
+  attr :id, :string, required: true
+  attr :show, :boolean, default: false
+  attr :title, :string, required: true
+  attr :message, :string, required: true
+  attr :confirm_label, :string, default: "Confirmar"
+  attr :cancel_label, :string, default: "Cancelar"
+  attr :danger, :boolean, default: false
+  attr :on_confirm, JS, required: true
+  attr :on_cancel, JS, default: %JS{}
+
+  def confirm_dialog(assigns) do
+    ~H"""
+    <.carmelo_modal id={@id} show={@show} title={@title} on_cancel={@on_cancel} max_width="max-w-md">
+      <p class="text-sm leading-relaxed text-[#2C221E]/80">{@message}</p>
+
+      <:footer>
+        <button
+          type="button"
+          phx-click={JS.exec("data-cancel", to: "##{@id}")}
+          class="rounded-lg border border-carmelo-medium/30 bg-white px-4 py-2 text-sm font-medium text-carmelo-dark hover:bg-carmelo-light transition"
+        >
+          {@cancel_label}
+        </button>
+        <button
+          type="button"
+          phx-click={@on_confirm}
+          class={[
+            "rounded-lg px-4 py-2 text-sm font-semibold text-white transition",
+            @danger && "bg-red-700 hover:bg-red-800",
+            !@danger && "bg-carmelo-dark hover:bg-carmelo-medium"
+          ]}
+        >
+          {@confirm_label}
+        </button>
+      </:footer>
+    </.carmelo_modal>
+    """
+  end
+
+  def show_carmelo_modal(js \\ %JS{}, id) when is_binary(id) do
+    js
+    |> JS.show(to: "##{id}")
+    |> JS.focus_first(to: "##{id}-container")
+  end
+
+  def hide_carmelo_modal(js \\ %JS{}, id) do
+    js
+    |> JS.hide(to: "##{id}")
+    |> JS.pop_focus()
+  end
+
 end

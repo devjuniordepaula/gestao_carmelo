@@ -5,6 +5,8 @@ defmodule GestaoCarmeloWeb.Layouts do
   """
   use GestaoCarmeloWeb, :html
 
+  alias GestaoCarmelo.Accounts.Scope
+
   # Embed all files in layouts/* within this module.
   # The default root.html.heex file contains the HTML
   # skeleton of your application, namely HTML headers
@@ -69,6 +71,235 @@ defmodule GestaoCarmeloWeb.Layouts do
     </main>
 
     <.flash_group flash={@flash} />
+    """
+  end
+
+  @doc """
+  Shell principal responsivo do SaaS (sidebar desktop + bottom nav mobile).
+  Utiliza largura total (w-full) e respeita permissões RBAC e feature flags.
+  """
+  attr :current_scope, :map, default: nil
+  attr :flash, :map, required: true
+  attr :active_tab, :atom, default: :home
+  attr :page_title, :string, default: nil
+  slot :inner_block, required: true
+
+  def saas_shell(assigns) do
+    tenant = assigns.current_scope && assigns.current_scope.tenant
+    user = assigns.current_scope && assigns.current_scope.user
+
+    assigns =
+      assigns
+      |> assign(:tenant, tenant)
+      |> assign(:user, user)
+      |> assign(:tenant_name, (tenant && tenant.display_name) || "Gestão Carmelo")
+      |> assign(:is_super_admin, Scope.super_admin?(assigns.current_scope))
+      |> assign(:is_diretoria, Scope.diretoria?(assigns.current_scope))
+      |> assign(:store_enabled, Scope.module_enabled?(assigns.current_scope, :store))
+
+    ~H"""
+    <div class="flex min-h-screen w-full bg-carmelo-light text-[#2C221E]">
+      <!-- Sidebar Desktop -->
+      <aside class="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-carmelo-dark text-carmelo-light shadow-xl">
+        <div class="flex h-16 items-center gap-3 border-b border-white/10 px-5">
+          <%= if @tenant && @tenant.logo_url do %>
+            <img
+              src={@tenant.logo_url}
+              alt={@tenant_name}
+              class="h-9 w-9 rounded-full object-cover border border-carmelo-gold"
+            />
+          <% else %>
+            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-carmelo-gold/20 border border-carmelo-gold text-xs font-bold text-carmelo-gold">
+              {String.slice(@tenant_name, 0, 2) |> String.upcase()}
+            </div>
+          <% end %>
+          <div class="min-w-0">
+            <p class="truncate text-sm font-semibold text-white">{@tenant_name}</p>
+            <p class="truncate text-[11px] text-carmelo-gold/90">Gestão Carmelo</p>
+          </div>
+        </div>
+
+        <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4 text-sm">
+          <.nav_item
+            :if={@is_super_admin}
+            href={~p"/"}
+            label="Clientes (Admin)"
+            icon="hero-building-office-2"
+            active={@active_tab == :admin_tenants}
+          />
+          <.nav_item
+            :if={@is_diretoria}
+            href={~p"/"}
+            label="Painel"
+            icon="hero-home"
+            active={@active_tab == :dashboard}
+          />
+          <.nav_item
+            :if={@is_diretoria}
+            href={~p"/"}
+            label="Financeiro"
+            icon="hero-banknotes"
+            active={@active_tab == :financeiro}
+          />
+          <.nav_item
+            href={~p"/"}
+            label="Organograma"
+            icon="hero-users"
+            active={@active_tab == :organograma}
+          />
+          <.nav_item
+            href={~p"/"}
+            label="Estudos"
+            icon="hero-book-open"
+            active={@active_tab == :estudos}
+          />
+          <.nav_item
+            :if={@is_diretoria && @store_enabled}
+            href={~p"/"}
+            label="Lojinha"
+            icon="hero-shopping-bag"
+            active={@active_tab == :loja}
+          />
+          <.nav_item
+            :if={@is_diretoria}
+            href={~p"/"}
+            label="Usuários"
+            icon="hero-user-group"
+            active={@active_tab == :usuarios}
+          />
+          <.nav_item
+            :if={@is_diretoria}
+            href={~p"/"}
+            label="Configurações"
+            icon="hero-cog-6-tooth"
+            active={@active_tab == :configuracoes}
+          />
+        </nav>
+
+        <div class="border-t border-white/10 p-4">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="truncate text-xs font-medium text-white">
+                {(@user && (@user.full_name || @user.email)) || "Visitante"}
+              </p>
+              <p class="truncate text-[11px] uppercase tracking-wider text-carmelo-gold/80">
+                {@user && @user.role}
+              </p>
+            </div>
+            <.link
+              :if={@user}
+              href={~p"/users/log-out"}
+              method="delete"
+              class="rounded-lg p-1.5 text-carmelo-light/80 hover:bg-white/10 hover:text-white transition"
+              title="Sair"
+            >
+              <.icon name="hero-arrow-right-on-rectangle" class="size-5" />
+            </.link>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Área Principal (w-full) -->
+      <div class="flex flex-1 flex-col w-full md:pl-64">
+        <header class="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b border-carmelo-medium/15 bg-white/95 px-4 md:px-8 backdrop-blur">
+          <h1 class="text-lg font-semibold text-carmelo-dark truncate">
+            {@page_title || @tenant_name}
+          </h1>
+          <div class="flex items-center gap-3">
+            <.link
+              :if={@user}
+              navigate={~p"/users/settings"}
+              class="rounded-lg border border-carmelo-medium/20 px-3 py-1.5 text-xs font-medium text-carmelo-dark hover:bg-carmelo-light transition"
+            >
+              Minha Conta
+            </.link>
+          </div>
+        </header>
+
+        <main class="flex-1 w-full px-4 py-6 pb-24 md:px-8 md:pb-8">
+          <.flash_group flash={@flash} />
+          {render_slot(@inner_block)}
+        </main>
+      </div>
+
+      <!-- Bottom Nav Mobile -->
+      <nav class="fixed bottom-0 inset-x-0 z-40 flex h-16 items-center justify-around border-t border-carmelo-medium/20 bg-carmelo-dark text-carmelo-light md:hidden">
+        <.mobile_nav_item
+          :if={@is_diretoria}
+          href={~p"/"}
+          label="Caixa"
+          icon="hero-banknotes"
+          active={@active_tab == :financeiro}
+        />
+        <.mobile_nav_item
+          href={~p"/"}
+          label="Estudos"
+          icon="hero-book-open"
+          active={@active_tab == :estudos}
+        />
+        <.mobile_nav_item
+          href={~p"/"}
+          label="Organog."
+          icon="hero-users"
+          active={@active_tab == :organograma}
+        />
+        <.mobile_nav_item
+          :if={@is_diretoria && @store_enabled}
+          href={~p"/"}
+          label="Loja"
+          icon="hero-shopping-bag"
+          active={@active_tab == :loja}
+        />
+        <.mobile_nav_item
+          href={~p"/users/settings"}
+          label="Conta"
+          icon="hero-user-circle"
+          active={@active_tab == :conta}
+        />
+      </nav>
+    </div>
+    """
+  end
+
+  attr :href, :string, required: true
+  attr :label, :string, required: true
+  attr :icon, :string, required: true
+  attr :active, :boolean, default: false
+
+  defp nav_item(assigns) do
+    ~H"""
+    <.link
+      navigate={@href}
+      class={[
+        "flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium transition",
+        @active && "bg-carmelo-medium text-white shadow-sm",
+        !@active && "text-carmelo-light/80 hover:bg-white/10 hover:text-white"
+      ]}
+    >
+      <.icon name={@icon} class="size-5 shrink-0" />
+      <span class="truncate">{@label}</span>
+    </.link>
+    """
+  end
+
+  attr :href, :string, required: true
+  attr :label, :string, required: true
+  attr :icon, :string, required: true
+  attr :active, :boolean, default: false
+
+  defp mobile_nav_item(assigns) do
+    ~H"""
+    <.link
+      navigate={@href}
+      class={[
+        "flex flex-col items-center justify-center gap-0.5 px-2 py-1 text-[10px] font-medium",
+        @active && "text-carmelo-gold",
+        !@active && "text-carmelo-light/75"
+      ]}
+    >
+      <.icon name={@icon} class="size-5" />
+      <span>{@label}</span>
+    </.link>
     """
   end
 
