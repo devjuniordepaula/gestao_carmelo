@@ -2,15 +2,41 @@ defmodule GestaoCarmelo.Accounts.User do
   use Ecto.Schema
   import Ecto.Changeset
 
-  schema "users" do
-    field :email, :string
-    field :password, :string, virtual: true, redact: true
-    field :hashed_password, :string, redact: true
-    field :confirmed_at, :utc_datetime
-    field :authenticated_at, :utc_datetime, virtual: true
+  @roles [:super_admin, :diretoria, :membro]
 
-    timestamps(type: :utc_datetime)
-  end
+      schema "users" do
+        field :email, :string
+        field :full_name, :string
+        field :role, Ecto.Enum, values: @roles, default: :membro
+        field :must_change_password, :boolean, default: true
+        field :active, :boolean, default: true
+        field :password, :string, virtual: true, redact: true
+        field :hashed_password, :string, redact: true
+        field :confirmed_at, :utc_datetime
+        field :authenticated_at, :utc_datetime, virtual: true
+
+        belongs_to :tenant, GestaoCarmelo.Tenants.Tenant
+
+        timestamps(type: :utc_datetime)
+      end
+
+      def invite_changeset(user, attrs) do
+        user
+        |> cast(attrs, [:email, :full_name, :role, :tenant_id, :active])
+        |> validate_required([:email, :full_name, :role])
+        |> validate_tenant_required()
+        |> validate_email([])
+        |> put_change(:must_change_password, true)
+      end
+
+      defp validate_tenant_required(changeset) do
+        if get_field(changeset, :role) == :super_admin do
+          changeset
+        else
+          validate_required(changeset, [:tenant_id], message: "é obrigatório para diretoria e membros")
+        end
+      end
+
 
   @doc """
   A user changeset for registering or changing the email.

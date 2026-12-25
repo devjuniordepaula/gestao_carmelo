@@ -7,8 +7,6 @@ defmodule GestaoCarmeloWeb.UserAuth do
   alias GestaoCarmelo.Accounts
   alias GestaoCarmelo.Accounts.Scope
 
-  # Make the remember me cookie valid for 14 days. This should match
-  # the session validity setting in UserToken.
   @max_cookie_age_in_days 14
   @remember_me_cookie "_gestao_carmelo_web_user_remember_me"
   @remember_me_options [
@@ -17,13 +15,6 @@ defmodule GestaoCarmeloWeb.UserAuth do
     same_site: "Lax"
   ]
 
-  # How old the session token should be before a new one is issued. When a request is made
-  # with a session token older than this value, then a new session token will be created
-  # and the session and remember-me cookies (if set) will be updated with the new token.
-  # Lowering this value will result in more tokens being created by active users. Increasing
-  # it will result in less time before a session token expires for a user to get issued a new
-  # token. This can be set to a value greater than `@max_cookie_age_in_days` to disable
-  # the reissuing of tokens completely.
   @session_reissue_age_in_days 7
 
   @doc """
@@ -90,7 +81,6 @@ defmodule GestaoCarmeloWeb.UserAuth do
     end
   end
 
-  # Reissue the session token if it is older than the configured reissue age.
   defp maybe_reissue_user_session_token(conn, user, token_inserted_at) do
     token_age = DateTime.diff(DateTime.utc_now(:second), token_inserted_at, :day)
 
@@ -101,14 +91,6 @@ defmodule GestaoCarmeloWeb.UserAuth do
     end
   end
 
-  # This function is the one responsible for creating session tokens
-  # and storing them safely in the session and cookies. It may be called
-  # either when logging in, during sudo mode, or to renew a session which
-  # will soon expire.
-  #
-  # When the session is created, rather than extended, the renew_session
-  # function will clear the session to avoid fixation attacks. See the
-  # renew_session function to customize this behaviour.
   defp create_or_extend_session(conn, user, params) do
     token = Accounts.generate_user_session_token(user)
     remember_me = get_session(conn, :user_remember_me)
@@ -119,28 +101,10 @@ defmodule GestaoCarmeloWeb.UserAuth do
     |> maybe_write_remember_me_cookie(token, params, remember_me)
   end
 
-  # Do not renew session if the user is already logged in
-  # to prevent CSRF errors or data being lost in tabs that are still open
   defp renew_session(conn, user) when conn.assigns.current_scope.user.id == user.id do
     conn
   end
 
-  # This function renews the session ID and erases the whole
-  # session to avoid fixation attacks. If there is any data
-  # in the session you may want to preserve after log in/log out,
-  # you must explicitly fetch the session data before clearing
-  # and then immediately set it after clearing, for example:
-  #
-  #     defp renew_session(conn, _user) do
-  #       delete_csrf_token()
-  #       preferred_locale = get_session(conn, :preferred_locale)
-  #
-  #       conn
-  #       |> configure_session(renew: true)
-  #       |> clear_session()
-  #       |> put_session(:preferred_locale, preferred_locale)
-  #     end
-  #
   defp renew_session(conn, _user) do
     delete_csrf_token()
 
@@ -185,32 +149,13 @@ defmodule GestaoCarmeloWeb.UserAuth do
 
   ## `on_mount` arguments
 
-    * `:mount_current_scope` - Assigns current_scope
-      to socket assigns based on user_token, or nil if
-      there's no user_token or no matching user.
-
-    * `:require_authenticated` - Authenticates the user from the session,
-      and assigns the current_scope to socket assigns based
-      on user_token.
-      Redirects to login page if there's no logged user.
-
-  ## Examples
-
-  Use the `on_mount` lifecycle macro in LiveViews to mount or authenticate
-  the `current_scope`:
-
-      defmodule GestaoCarmeloWeb.PageLive do
-        use GestaoCarmeloWeb, :live_view
-
-        on_mount {GestaoCarmeloWeb.UserAuth, :mount_current_scope}
-        ...
-      end
-
-  Or use the `live_session` of your router to invoke the on_mount callback:
-
-      live_session :authenticated, on_mount: [{GestaoCarmeloWeb.UserAuth, :require_authenticated}] do
-        live "/profile", ProfileLive, :index
-      end
+    * `:mount_current_scope` - Assigns current_scope to socket assigns.
+    * `:require_authenticated` - Requires a logged user.
+    * `:require_sudo_mode` - Requires recent authentication.
+    * `:require_active_user` - Requires the user and their tenant to be active.
+    * `:require_super_admin` - Restricts access to `:super_admin`.
+    * `:require_diretoria` - Restricts access to `:super_admin` and `:diretoria`.
+    * `{:require_module, module_name}` - Restricts access to tenants with the feature flag enabled.
   """
   def on_mount(:mount_current_scope, _params, session, socket) do
     {:cont, mount_current_scope(socket, session)}
@@ -224,7 +169,7 @@ defmodule GestaoCarmeloWeb.UserAuth do
     else
       socket =
         socket
-        |> Phoenix.LiveView.put_flash(:error, "You must log in to access this page.")
+        |> Phoenix.LiveView.put_flash(:error, "Faça login para acessar esta página.")
         |> Phoenix.LiveView.redirect(to: ~p"/users/log-in")
 
       {:halt, socket}
@@ -239,10 +184,80 @@ defmodule GestaoCarmeloWeb.UserAuth do
     else
       socket =
         socket
-        |> Phoenix.LiveView.put_flash(:error, "You must re-authenticate to access this page.")
+        |> Phoenix.LiveView.put_flash(:error, "Confirme seu login novamente para acessar esta página.")
         |> Phoenix.LiveView.redirect(to: ~p"/users/log-in")
 
       {:halt, socket}
+    end
+  end
+
+  def on_mount(:require_active_user, _params, session, socket) do
+    socket = mount_current_scope(socket, session)
+    scope = socket.assigns[:current_scope]
+
+    cond do
+      is_nil(scope) or is_nil(scope.user) ->
+        {:halt,
+         socket
+         |> Phoenix.LiveView.put_flash(:error, "Faça login para acessar esta página.")
+         |> Phoenix.LiveView.redirect(to: ~p"/users/log-in")}
+
+      not scope.user.active ->
+        {:halt,
+         socket
+         |> Phoenix.LiveView.put_flash(:error, "Sua conta está desativada.")
+         |> Phoenix.LiveView.redirect(to: ~p"/users/log-in")}
+
+      not Scope.active_tenant?(scope) ->
+        {:halt,
+         socket
+         |> Phoenix.LiveView.put_flash(:error, "O acesso desta fraternidade está suspenso.")
+         |> Phoenix.LiveView.redirect(to: ~p"/users/log-in")}
+
+      true ->
+        {:cont, socket}
+    end
+  end
+
+  def on_mount(:require_super_admin, _params, session, socket) do
+    socket = mount_current_scope(socket, session)
+
+    if Scope.super_admin?(socket.assigns[:current_scope]) do
+      {:cont, socket}
+    else
+      {:halt,
+       socket
+       |> Phoenix.LiveView.put_flash(:error, "Acesso restrito à administração global.")
+       |> Phoenix.LiveView.redirect(to: ~p"/")}
+    end
+  end
+
+  def on_mount(:require_diretoria, _params, session, socket) do
+    socket = mount_current_scope(socket, session)
+
+    if Scope.diretoria?(socket.assigns[:current_scope]) do
+      {:cont, socket}
+    else
+      {:halt,
+       socket
+       |> Phoenix.LiveView.put_flash(:error, "Acesso restrito à diretoria.")
+       |> Phoenix.LiveView.redirect(to: ~p"/")}
+    end
+  end
+
+  def on_mount({:require_module, module_name}, _params, session, socket) do
+    socket = mount_current_scope(socket, session)
+
+    if Scope.module_enabled?(socket.assigns[:current_scope], module_name) do
+      {:cont, socket}
+    else
+      {:halt,
+       socket
+       |> Phoenix.LiveView.put_flash(
+         :error,
+         "Este módulo não está habilitado para esta fraternidade."
+       )
+       |> Phoenix.LiveView.redirect(to: ~p"/")}
     end
   end
 
@@ -258,7 +273,6 @@ defmodule GestaoCarmeloWeb.UserAuth do
   end
 
   @doc "Returns the path to redirect to after log in."
-  # the user was already logged in, redirect to settings
   def signed_in_path(%Plug.Conn{assigns: %{current_scope: %Scope{user: %Accounts.User{}}}}) do
     ~p"/users/settings"
   end
@@ -273,7 +287,7 @@ defmodule GestaoCarmeloWeb.UserAuth do
       conn
     else
       conn
-      |> put_flash(:error, "You must log in to access this page.")
+      |> put_flash(:error, "Faça login para acessar esta página.")
       |> maybe_store_return_to()
       |> redirect(to: ~p"/users/log-in")
       |> halt()
