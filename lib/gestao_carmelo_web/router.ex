@@ -21,20 +21,12 @@ defmodule GestaoCarmeloWeb.Router do
     pipe_through :browser
 
     get "/", PageController, :home
+    # Rota pública da lojinha (vamos criar na Fase 5)
+    # live "/:slug/loja", StoreLive.Catalog, :index
   end
-
-  # Other scopes may use custom stacks.
-  # scope "/api", GestaoCarmeloWeb do
-  #   pipe_through :api
-  # end
 
   # Enable LiveDashboard and Swoosh mailbox preview in development
   if Application.compile_env(:gestao_carmelo, :dev_routes) do
-    # If you want to use the LiveDashboard in production, you should put
-    # it behind authentication and allow only admins to access it.
-    # If your application does not have an admins-only section yet,
-    # you can use Plug.BasicAuth to set up some basic authentication
-    # as long as you are also using SSL (which you should anyway).
     import Phoenix.LiveDashboard.Router
 
     scope "/dev" do
@@ -51,7 +43,10 @@ defmodule GestaoCarmeloWeb.Router do
     pipe_through [:browser, :require_authenticated_user]
 
     live_session :require_authenticated_user,
-      on_mount: [{GestaoCarmeloWeb.UserAuth, :require_authenticated}] do
+      on_mount: [
+        {GestaoCarmeloWeb.UserAuth, :require_authenticated},
+        {GestaoCarmeloWeb.UserAuth, :require_active_user}
+      ] do
       live "/users/settings", UserLive.Settings, :edit
       live "/users/settings/confirm-email/:token", UserLive.Settings, :confirm_email
     end
@@ -67,9 +62,76 @@ defmodule GestaoCarmeloWeb.Router do
       live "/users/register", UserLive.Registration, :new
       live "/users/log-in", UserLive.Login, :new
       live "/users/log-in/:token", UserLive.Confirmation, :new
+      # Convite por e-mail para confirmar conta e definir primeira senha (Fase 2)
+      # live "/:slug/convite/:token", UserLive.Invite, :accept
     end
 
     post "/users/log-in", UserSessionController, :create
     delete "/users/log-out", UserSessionController, :delete
+  end
+
+  ## Rotas do SaaS (RBAC + Multi-Tenant)
+
+  # 1. Super Admin (gestão global de clientes e superiores da Ordem/Província)
+  scope "/admin", GestaoCarmeloWeb.Admin do
+    pipe_through [:browser, :require_authenticated_user]
+
+    live_session :super_admin,
+      on_mount: [
+        {GestaoCarmeloWeb.UserAuth, :require_authenticated},
+        {GestaoCarmeloWeb.UserAuth, :require_active_user},
+        {GestaoCarmeloWeb.UserAuth, :require_super_admin}
+      ] do
+      # live "/clientes", TenantLive.Index, :index
+      # live "/superiores", SuperiorLive.Index, :index
+    end
+  end
+
+  # 2. Diretoria (gestão da própria fraternidade)
+  scope "/", GestaoCarmeloWeb do
+    pipe_through [:browser, :require_authenticated_user]
+
+    live_session :diretoria,
+      on_mount: [
+        {GestaoCarmeloWeb.UserAuth, :require_authenticated},
+        {GestaoCarmeloWeb.UserAuth, :require_active_user},
+        {GestaoCarmeloWeb.UserAuth, :require_diretoria}
+      ] do
+      # live "/dashboard", DashboardLive.Index, :index
+      # live "/financeiro", FinanceiroLive.Index, :index
+      # live "/contribuicoes", ContributionLive.Index, :index
+      # live "/auditoria", AuditLive.Index, :index
+      # live "/usuarios", TenantUserLive.Index, :index
+      # live "/configuracoes", TenantSettingsLive.Edit, :edit
+    end
+  end
+
+  # 3. Membros e Diretoria (somente leitura para :membro)
+  scope "/", GestaoCarmeloWeb do
+    pipe_through [:browser, :require_authenticated_user]
+
+    live_session :membro,
+      on_mount: [
+        {GestaoCarmeloWeb.UserAuth, :require_authenticated},
+        {GestaoCarmeloWeb.UserAuth, :require_active_user}
+      ] do
+      # live "/estudos", StudyLive.Index, :index
+      # live "/organograma", OrganogramLive.Index, :index
+    end
+  end
+
+  # 4. Lojinha - Gestão (protegida por Diretoria + feature flag :store)
+  scope "/loja", GestaoCarmeloWeb.Store do
+    pipe_through [:browser, :require_authenticated_user]
+
+    live_session :lojinha_admin,
+      on_mount: [
+        {GestaoCarmeloWeb.UserAuth, :require_authenticated},
+        {GestaoCarmeloWeb.UserAuth, :require_active_user},
+        {GestaoCarmeloWeb.UserAuth, :require_diretoria},
+        {GestaoCarmeloWeb.UserAuth, {:require_module, :store}}
+      ] do
+      # live "/gestao", AdminLive.Index, :index
+    end
   end
 end

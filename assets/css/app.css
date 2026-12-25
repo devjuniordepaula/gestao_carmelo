@@ -2,6 +2,17 @@
    https://tailwindcss.com/docs/configuration */
 
 @import "tailwindcss" source(none);
+@theme {
+  --color-carmelo-dark: #654321;
+  --color-carmelo-medium: #895129;
+  --color-carmelo-light: #FDFBF7;
+  --color-carmelo-gold: #D4AF37;
+}
+
+body {
+  background-color: var(--color-carmelo-light);
+  color: #2C221E;
+}
 @import "phoenix-colocated/gestao_carmelo/colocated.css";
 @source "../css";
 @source "../js";

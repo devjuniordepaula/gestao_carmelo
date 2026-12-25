@@ -1,33 +1,35 @@
 defmodule GestaoCarmelo.Accounts.Scope do
-  @moduledoc """
-  Defines the scope of the caller to be used throughout the app.
-
-  The `GestaoCarmelo.Accounts.Scope` allows public interfaces to receive
-  information about the caller, such as if the call is initiated from an
-  end-user, and if so, which user. Additionally, such a scope can carry fields
-  such as "super user" or other privileges for use in authorization checks,
-  or to ensure specific code paths can only be accessed for a given scope.
-
-  It is useful for logging as well as for scoping pubsub subscriptions and
-  broadcasts when a caller subscribes to an interface or performs a particular
-  action.
-
-  Feel free to extend the fields on this struct to fit the needs of
-  growing application requirements.
-  """
-
   alias GestaoCarmelo.Accounts.User
+  alias GestaoCarmelo.Tenants.Tenant
+  alias GestaoCarmelo.Repo
 
-  defstruct user: nil
+  defstruct user: nil, tenant: nil
 
-  @doc """
-  Creates a scope for the given user.
-
-  Returns nil if no user is given.
-  """
   def for_user(%User{} = user) do
-    %__MODULE__{user: user}
+    user = Repo.preload(user, :tenant)
+    %__MODULE__{user: user, tenant: user.tenant}
   end
 
   def for_user(nil), do: nil
+
+  def super_admin?(%__MODULE__{user: %User{role: :super_admin}}), do: true
+  def super_admin?(_), do: false
+
+  def diretoria?(%__MODULE__{user: %User{role: role}}) when role in [:super_admin, :diretoria],
+    do: true
+
+  def diretoria?(_), do: false
+
+  def active_tenant?(%__MODULE__{user: %User{role: :super_admin}}), do: true
+  def active_tenant?(%__MODULE__{tenant: %Tenant{active: true}}), do: true
+  def active_tenant?(_), do: false
+
+  def module_enabled?(%__MODULE__{user: %User{role: :super_admin}}, _mod), do: true
+
+  def module_enabled?(%__MODULE__{tenant: %Tenant{enabled_modules: modules}}, mod)
+      when is_map(modules) do
+    Map.get(modules, to_string(mod), false) == true
+  end
+
+  def module_enabled?(_, _), do: false
 end
