@@ -40,6 +40,18 @@ defmodule GestaoCarmelo.Accounts.User do
   end
 
   @doc """
+  Changeset para o usuário convidado definir a primeira senha e ativar a conta.
+  """
+  def accept_invite_changeset(user, attrs, opts \\ []) do
+    now = DateTime.utc_now(:second)
+
+    user
+    |> password_changeset(attrs, opts)
+    |> put_change(:must_change_password, false)
+    |> put_change(:confirmed_at, user.confirmed_at || now)
+  end
+
+  @doc """
   A user changeset for registering or changing the email.
 
   It requires the email to change otherwise an error is added.
@@ -107,12 +119,18 @@ defmodule GestaoCarmelo.Accounts.User do
 
   defp validate_password(changeset, opts) do
     changeset
-    |> validate_required([:password])
-    |> validate_length(:password, min: 12, max: 72)
-    # Examples of additional password validation:
-    # |> validate_format(:password, ~r/[a-z]/, message: "at least one lower case character")
-    # |> validate_format(:password, ~r/[A-Z]/, message: "at least one upper case character")
-    # |> validate_format(:password, ~r/[!?@#$%^&*_0-9]/, message: "at least one digit or punctuation character")
+    |> validate_required([:password], message: "é obrigatória")
+    |> validate_length(:password,
+      min: 12,
+      max: 72,
+      message: "deve ter entre %{count} e 72 caracteres"
+    )
+    |> validate_format(:password, ~r/[a-z]/, message: "deve conter pelo menos uma letra minúscula")
+    |> validate_format(:password, ~r/[A-Z]/, message: "deve conter pelo menos uma letra maiúscula")
+    |> validate_format(:password, ~r/[0-9]/, message: "deve conter pelo menos um número")
+    |> validate_format(:password, ~r/[^a-zA-Z0-9\s]/,
+      message: "deve conter pelo menos um caractere especial (ex.: !@#$%&*)"
+    )
     |> maybe_hash_password(opts)
   end
 

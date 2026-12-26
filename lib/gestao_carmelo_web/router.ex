@@ -62,6 +62,8 @@ defmodule GestaoCarmeloWeb.Router do
       live "/users/register", UserLive.Registration, :new
       live "/users/log-in", UserLive.Login, :new
       live "/users/log-in/:token", UserLive.Confirmation, :new
+      live "/convite/:token", UserLive.Invite, :accept
+
 
       # Convite por e-mail para confirmar conta e definir primeira senha (Fase 2)
       # live "/:slug/convite/:token", UserLive.Invite, :accept

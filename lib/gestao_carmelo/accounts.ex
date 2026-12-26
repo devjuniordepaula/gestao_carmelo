@@ -6,7 +6,8 @@ defmodule GestaoCarmelo.Accounts do
   import Ecto.Query, warn: false
   alias GestaoCarmelo.Repo
 
-  alias GestaoCarmelo.Accounts.{User, UserToken, UserNotifier}
+  alias GestaoCarmelo.Accounts.{User, UserToken, UserNotifier, Scope}
+  alias GestaoCarmelo.Workers.InviteEmailWorker
 
   ## Database getters
 
@@ -295,8 +296,7 @@ defmodule GestaoCarmelo.Accounts do
     end)
   end
 
-  alias GestaoCarmelo.Accounts.Scope
-  alias GestaoCarmelo.Workers.InviteEmailWorker
+  ## Multi-tenant, Convites & Gestão de Usuários
 
   @doc """
   Busca um usuário por ID retornando nil se não existir.
@@ -353,6 +353,122 @@ defmodule GestaoCarmelo.Accounts do
       {:error, _step, reason, _} -> {:error, reason}
     end
   end
+
+  @doc """
+  Busca o usuário associado a um token de convite válido.
+  Retorna `nil` se o token for inválido ou expirado.
+  """
+  def get_user_by_invite_token(token) when is_binary(token) do
+    with {:ok, query} <- UserToken.verify_email_token_query(token, "login"),
+         %User{} = user <- Repo.one(query) do
+      user
+    else
+      _ -> nil
+    end
+  end
+
+  def get_user_by_invite_token(_), do: nil
+
+  @doc """
+  Aceita o convite: define a senha, marca `must_change_password: false`,
+  confirma o e-mail e invalida o token de convite (uso único) na mesma transação.
+  """
+  def accept_invite(%User{} = user, attrs) do
+    Ecto.Multi.new()
+    |> Ecto.Multi.update(:user, User.accept_invite_changeset(user, attrs))
+    |> Ecto.Multi.delete_all(
+      :tokens,
+      from(t in UserToken, where: t.user_id == ^user.id and t.context == "login")
+    )
+    |> Repo.transaction()
+    |> case do
+      {:ok, %{user: updated_user}} -> {:ok, updated_user}
+      {:error, :user, changeset, _} -> {:error, changeset}
+    end
+  end
+
+  @doc """
+  Cancela um convite pendente: invalida tokens, cancela o job pendente do Oban
+  e exclui o registro ainda não ativado, respeitando o Scope multi-tenant.
+  """
+  def cancel_invite(%Scope{} = actor_scope, user_id) do
+    with %User{} = user <- Repo.get(User, user_id),
+         :ok <- authorize_manage_user(actor_scope, user),
+         :ok <- ensure_pending_invite(user) do
+      Ecto.Multi.new()
+      |> Ecto.Multi.delete_all(
+        :tokens,
+        from(t in UserToken, where: t.user_id == ^user.id)
+      )
+      |> Ecto.Multi.delete_all(
+        :user,
+        from(u in User, where: u.id == ^user.id)
+      )
+      |> Ecto.Multi.run(:oban_cancel, fn _repo, _changes ->
+        Oban.Job
+        |> where([j], j.worker == "GestaoCarmelo.Workers.InviteEmailWorker")
+        |> where([j], j.state in ["available", "scheduled", "retryable"])
+        |> where([j], fragment("(?->>'user_id')::bigint = ?", j.args, ^user.id))
+        |> Oban.cancel_all_jobs()
+      end)
+      |> Repo.transaction()
+      |> case do
+        {:ok, _} -> {:ok, user}
+        {:error, _step, reason, _} -> {:error, reason}
+      end
+    else
+      nil -> {:error, :not_found}
+      {:error, reason} -> {:error, reason}
+    end
+  end
+
+  @doc """
+  Ativa ou desativa um usuário já confirmado, respeitando o Scope multi-tenant.
+  Ao desativar, remove todas as sessões ativas e retorna `{:ok, user, expired_tokens}`
+  para que a camada Web desconecte eventuais sockets abertos.
+  """
+  def set_user_active(%Scope{} = actor_scope, user_id, active?) when is_boolean(active?) do
+    with %User{} = user <- Repo.get(User, user_id),
+         :ok <- authorize_manage_user(actor_scope, user),
+         :ok <- ensure_not_self(actor_scope, user, active?) do
+      Ecto.Multi.new()
+      |> Ecto.Multi.update(:user, Ecto.Changeset.change(user, active: active?))
+      |> Ecto.Multi.run(:expired_tokens, fn repo, %{user: updated_user} ->
+        if active? do
+          {:ok, []}
+        else
+          tokens = repo.all(from(t in UserToken, where: t.user_id == ^updated_user.id))
+          repo.delete_all(from(t in UserToken, where: t.user_id == ^updated_user.id))
+          {:ok, tokens}
+        end
+      end)
+      |> Repo.transaction()
+      |> case do
+        {:ok, %{user: updated_user, expired_tokens: tokens}} -> {:ok, updated_user, tokens}
+        {:error, _step, reason, _} -> {:error, reason}
+      end
+    else
+      nil -> {:error, :not_found}
+      {:error, reason} -> {:error, reason}
+    end
+  end
+
+  defp authorize_manage_user(%Scope{} = scope, %User{} = user) do
+    cond do
+      Scope.super_admin?(scope) -> :ok
+      Scope.diretoria?(scope) && scope.tenant && user.tenant_id == scope.tenant.id -> :ok
+      true -> {:error, :unauthorized}
+    end
+  end
+
+  defp ensure_pending_invite(%User{confirmed_at: nil, hashed_password: nil}), do: :ok
+  defp ensure_pending_invite(%User{}), do: {:error, :already_accepted}
+
+  defp ensure_not_self(%Scope{user: %User{id: actor_id}}, %User{id: target_id}, false)
+       when actor_id == target_id,
+       do: {:error, :cannot_deactivate_self}
+
+  defp ensure_not_self(_scope, _user, _active?), do: :ok
 
   defp enforce_tenant_scope(%Scope{} = scope, attrs) do
     cond do

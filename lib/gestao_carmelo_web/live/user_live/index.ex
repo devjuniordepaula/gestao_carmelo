@@ -4,6 +4,7 @@ defmodule GestaoCarmeloWeb.UserLive.Index do
   alias GestaoCarmelo.Accounts
   alias GestaoCarmelo.Accounts.Scope
   alias GestaoCarmelo.Tenants
+  alias GestaoCarmeloWeb.UserAuth
 
   @impl true
   def mount(_params, _session, socket) do
@@ -31,13 +32,15 @@ defmodule GestaoCarmeloWeb.UserLive.Index do
      |> assign(:invite_form, build_invite_form(socket.assigns.current_scope))}
   end
 
+  @impl true
   def handle_event("close_invite_modal", _params, socket) do
     {:noreply, assign(socket, :show_invite_modal, false)}
   end
 
+  @impl true
   def handle_event("invite_user", %{"user" => params}, socket) do
     scope = socket.assigns.current_scope
-    invite_url_fun = fn token -> url(~p"/users/log-in/#{token}") end
+    invite_url_fun = fn token -> url(~p"/convite/#{token}") end
 
     case Accounts.invite_user(scope, params, invite_url_fun) do
       {:ok, user} ->
@@ -56,6 +59,58 @@ defmodule GestaoCarmeloWeb.UserLive.Index do
     end
   end
 
+  @impl true
+  def handle_event("cancel_invite", %{"id" => user_id}, socket) do
+    scope = socket.assigns.current_scope
+
+    case Accounts.cancel_invite(scope, user_id) do
+      {:ok, user} ->
+        {:noreply,
+         socket
+         |> assign(:users, Accounts.list_users_for_scope(scope))
+         |> put_flash(:info, "Convite de #{user.email} cancelado.")}
+
+      {:error, :already_accepted} ->
+        {:noreply,
+         put_flash(socket, :error, "Este usuário já aceitou o convite e está ativo.")}
+
+      {:error, :unauthorized} ->
+        {:noreply,
+         put_flash(socket, :error, "Você não tem permissão para cancelar este convite.")}
+
+      {:error, _reason} ->
+        {:noreply, put_flash(socket, :error, "Não foi possível cancelar o convite.")}
+    end
+  end
+
+  @impl true
+  def handle_event("toggle_active", %{"id" => user_id, "active" => active_str}, socket) do
+    scope = socket.assigns.current_scope
+    active? = active_str == "true"
+
+    case Accounts.set_user_active(scope, user_id, active?) do
+      {:ok, user, expired_tokens} ->
+        if expired_tokens != [], do: UserAuth.disconnect_sessions(expired_tokens)
+
+        action_label = if active?, do: "reativado", else: "desativado"
+
+        {:noreply,
+         socket
+         |> assign(:users, Accounts.list_users_for_scope(scope))
+         |> put_flash(:info, "Usuário #{user.email} #{action_label}.")}
+
+      {:error, :cannot_deactivate_self} ->
+        {:noreply, put_flash(socket, :error, "Você não pode desativar a própria conta.")}
+
+      {:error, :unauthorized} ->
+        {:noreply,
+         put_flash(socket, :error, "Você não tem permissão para alterar este usuário.")}
+
+      {:error, _reason} ->
+        {:noreply, put_flash(socket, :error, "Não foi possível atualizar o status do usuário.")}
+    end
+  end
+
   defp build_invite_form(%Scope{} = scope) do
     defaults = %{
       "full_name" => "",
@@ -66,6 +121,8 @@ defmodule GestaoCarmeloWeb.UserLive.Index do
 
     to_form(defaults, as: "user")
   end
+
+  defp pending_invite?(user), do: is_nil(user.confirmed_at) && is_nil(user.hashed_password)
 
   defp role_label(:super_admin), do: "Super Admin"
   defp role_label(:diretoria), do: "Diretoria"
@@ -103,7 +160,8 @@ defmodule GestaoCarmeloWeb.UserLive.Index do
             phx-click="open_invite_modal"
             class="inline-flex items-center justify-center gap-2 rounded-lg bg-carmelo-dark px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-carmelo-medium transition cursor-pointer"
           >
-            <.icon name="hero-envelope" class="size-4" /> Convidar usuário
+            <.icon name="hero-envelope" class="size-4" />
+            Convidar usuário
           </button>
         </div>
 
@@ -118,12 +176,13 @@ defmodule GestaoCarmeloWeb.UserLive.Index do
                   <th :if={@is_super_admin} class="px-5 py-3.5">Fraternidade</th>
                   <th class="px-5 py-3.5">Perfil</th>
                   <th class="px-5 py-3.5">Status</th>
+                  <th class="px-5 py-3.5 text-right">Ações</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-carmelo-medium/10">
                 <tr :if={@users == []}>
                   <td
-                    colspan={if(@is_super_admin, do: 5, else: 4)}
+                    colspan={if(@is_super_admin, do: 6, else: 5)}
                     class="px-5 py-8 text-center text-[#2C221E]/60"
                   >
                     Nenhum usuário encontrado.
@@ -152,15 +211,61 @@ defmodule GestaoCarmeloWeb.UserLive.Index do
                     </span>
                   </td>
                   <td class="px-5 py-3.5">
-                    <span class={[
-                      "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium",
-                      if(user.active,
-                        do: "bg-emerald-50 text-emerald-700",
-                        else: "bg-red-50 text-red-700"
-                      )
-                    ]}>
-                      {if user.active, do: "Ativo", else: "Inativo"}
-                    </span>
+                    <%= if pending_invite?(user) do %>
+                      <span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+                        Convite pendente
+                      </span>
+                    <% else %>
+                      <span class={[
+                        "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium",
+                        if(user.active,
+                          do: "bg-emerald-50 text-emerald-700",
+                          else: "bg-red-50 text-red-700"
+                        )
+                      ]}>
+                        {if user.active, do: "Ativo", else: "Inativo"}
+                      </span>
+                    <% end %>
+                  </td>
+                  <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                    <%= cond do %>
+                      <% pending_invite?(user) -> %>
+                        <button
+                          type="button"
+                          phx-click="cancel_invite"
+                          phx-value-id={user.id}
+                          data-confirm={"Cancelar o convite enviado para #{user.email}? O link deixará de funcionar."}
+                          class="text-xs font-semibold text-red-700 hover:text-red-900 hover:underline cursor-pointer"
+                        >
+                          Cancelar convite
+                        </button>
+
+                      <% user.id == @current_scope.user.id -> %>
+                        <span class="text-xs italic text-[#2C221E]/40">Você</span>
+
+                      <% user.active -> %>
+                        <button
+                          type="button"
+                          phx-click="toggle_active"
+                          phx-value-id={user.id}
+                          phx-value-active="false"
+                          data-confirm={"Desativar #{user.email}? A sessão atual será encerrada."}
+                          class="text-xs font-semibold text-amber-800 hover:text-amber-950 hover:underline cursor-pointer"
+                        >
+                          Desativar
+                        </button>
+
+                      <% true -> %>
+                        <button
+                          type="button"
+                          phx-click="toggle_active"
+                          phx-value-id={user.id}
+                          phx-value-active="true"
+                          class="text-xs font-semibold text-emerald-700 hover:text-emerald-900 hover:underline cursor-pointer"
+                        >
+                          Reativar
+                        </button>
+                    <% end %>
                   </td>
                 </tr>
               </tbody>
