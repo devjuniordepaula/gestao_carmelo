@@ -227,7 +227,8 @@ defmodule GestaoCarmeloWeb.Admin.TenantLive.Index do
                     class={[
                       "rounded-lg px-3 py-1.5 text-xs font-medium transition",
                       tenant.active && "border border-red-200 text-red-700 hover:bg-red-50",
-                      !tenant.active && "border border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                      !tenant.active &&
+                        "border border-emerald-200 text-emerald-700 hover:bg-emerald-50"
                     ]}
                   >
                     {if tenant.active, do: "Suspender", else: "Reativar"}
@@ -246,7 +247,11 @@ defmodule GestaoCarmeloWeb.Admin.TenantLive.Index do
         on_cancel={JS.push("close_modal")}
       >
         <.form for={@form} phx-change="validate" phx-submit="save" class="space-y-4">
-          <.input field={@form[:display_name]} label="Nome de exibição" placeholder="Ex.: FENSC - Grupo São José" />
+          <.input
+            field={@form[:display_name]}
+            label="Nome de exibição"
+            placeholder="Ex.: FENSC - Grupo São José"
+          />
           <.input field={@form[:slug]} label="Slug (URL)" placeholder="Ex.: sao-jose" />
           <.input field={@form[:logo_url]} label="URL da logo (opcional)" placeholder="https://..." />
 
@@ -287,8 +292,10 @@ defmodule GestaoCarmeloWeb.Admin.TenantLive.Index do
         title={if @confirm_tenant.active, do: "Suspender cliente?", else: "Reativar cliente?"}
         message={
           if @confirm_tenant.active,
-            do: "Ao suspender #{@confirm_tenant.display_name}, os membros e a diretoria perderão acesso temporariamente.",
-            else: "Ao reativar #{@confirm_tenant.display_name}, o acesso será restaurado imediatamente."
+            do:
+              "Ao suspender #{@confirm_tenant.display_name}, os membros e a diretoria perderão acesso temporariamente.",
+            else:
+              "Ao reativar #{@confirm_tenant.display_name}, o acesso será restaurado imediatamente."
         }
         confirm_label={if @confirm_tenant.active, do: "Suspender", else: "Reativar"}
         danger={@confirm_tenant.active}

@@ -503,7 +503,7 @@ defmodule GestaoCarmeloWeb.CoreComponents do
     for {^field, {msg, opts}} <- errors, do: translate_error({msg, opts})
   end
 
-    @doc """
+  @doc """
   Modal reutilizável no tema Carmelo.
   Fecha via botão X, clique fora ou tecla Escape.
   """
@@ -630,5 +630,4 @@ defmodule GestaoCarmeloWeb.CoreComponents do
     |> JS.hide(to: "##{id}")
     |> JS.pop_focus()
   end
-
 end

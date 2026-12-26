@@ -62,6 +62,7 @@ defmodule GestaoCarmeloWeb.Router do
       live "/users/register", UserLive.Registration, :new
       live "/users/log-in", UserLive.Login, :new
       live "/users/log-in/:token", UserLive.Confirmation, :new
+
       # Convite por e-mail para confirmar conta e definir primeira senha (Fase 2)
       # live "/:slug/convite/:token", UserLive.Invite, :accept
     end
@@ -82,7 +83,7 @@ defmodule GestaoCarmeloWeb.Router do
         {GestaoCarmeloWeb.UserAuth, :require_active_user},
         {GestaoCarmeloWeb.UserAuth, :require_super_admin}
       ] do
-        live "/clientes", TenantLive.Index, :index
+      live "/clientes", TenantLive.Index, :index
       # live "/superiores", SuperiorLive.Index, :index
     end
   end
@@ -97,11 +98,11 @@ defmodule GestaoCarmeloWeb.Router do
         {GestaoCarmeloWeb.UserAuth, :require_active_user},
         {GestaoCarmeloWeb.UserAuth, :require_diretoria}
       ] do
+      live "/usuarios", UserLive.Index, :index
       # live "/dashboard", DashboardLive.Index, :index
       # live "/financeiro", FinanceiroLive.Index, :index
       # live "/contribuicoes", ContributionLive.Index, :index
       # live "/auditoria", AuditLive.Index, :index
-      # live "/usuarios", TenantUserLive.Index, :index
       # live "/configuracoes", TenantSettingsLive.Edit, :edit
     end
   end

@@ -81,4 +81,24 @@ defmodule GestaoCarmelo.Accounts.UserNotifier do
     ==============================
     """)
   end
+
+  @doc """
+  Envia e-mail de convite com link para primeiro acesso / definição de senha.
+  """
+  def deliver_invite_instructions(user, url) do
+    deliver(user.email, "Convite para acessar o Gestão Carmelo", """
+    ==============================
+
+    Olá, #{user.full_name || user.email}!
+
+    Você foi convidado para acessar o sistema Gestão Carmelo.
+    Para ativar sua conta e definir sua senha, acesse o link abaixo:
+
+    #{url}
+
+    Se você não esperava este convite, ignore este e-mail.
+
+    ==============================
+    """)
+  end
 end

@@ -184,7 +184,10 @@ defmodule GestaoCarmeloWeb.UserAuth do
     else
       socket =
         socket
-        |> Phoenix.LiveView.put_flash(:error, "Confirme seu login novamente para acessar esta página.")
+        |> Phoenix.LiveView.put_flash(
+          :error,
+          "Confirme seu login novamente para acessar esta página."
+        )
         |> Phoenix.LiveView.redirect(to: ~p"/users/log-in")
 
       {:halt, socket}

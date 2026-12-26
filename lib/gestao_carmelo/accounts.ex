@@ -294,4 +294,81 @@ defmodule GestaoCarmelo.Accounts do
       end
     end)
   end
+
+  alias GestaoCarmelo.Accounts.Scope
+  alias GestaoCarmelo.Workers.InviteEmailWorker
+
+  @doc """
+  Busca um usuário por ID retornando nil se não existir.
+  """
+  def get_user_by_id(id), do: Repo.get(User, id)
+
+  @doc """
+  Lista usuários respeitando o escopo multi-tenant.
+  Super Admin vê todos; Diretoria vê apenas os da própria fraternidade.
+  """
+  def list_users_for_scope(%Scope{} = scope) do
+    cond do
+      Scope.super_admin?(scope) ->
+        User
+        |> preload(:tenant)
+        |> order_by([u], asc: u.full_name, asc: u.email)
+        |> Repo.all()
+
+      Scope.diretoria?(scope) && scope.tenant ->
+        User
+        |> where([u], u.tenant_id == ^scope.tenant.id)
+        |> order_by([u], asc: u.full_name, asc: u.email)
+        |> Repo.all()
+
+      true ->
+        []
+    end
+  end
+
+  @doc """
+  Convida um novo usuário e enfileira o e-mail de convite no Oban na mesma transação.
+  `invite_url_fun` recebe o token gerado e devolve a URL completa.
+  """
+  def invite_user(%Scope{} = actor_scope, attrs, invite_url_fun)
+      when is_function(invite_url_fun, 1) do
+    attrs = enforce_tenant_scope(actor_scope, attrs)
+
+    Ecto.Multi.new()
+    |> Ecto.Multi.insert(:user, User.invite_changeset(%User{}, attrs))
+    |> Ecto.Multi.run(:token, fn repo, %{user: user} ->
+      {encoded_token, user_token} = UserToken.build_email_token(user, "login")
+      repo.insert!(user_token)
+      {:ok, encoded_token}
+    end)
+    |> Ecto.Multi.run(:invite_job, fn _repo, %{user: user, token: token} ->
+      %{user_id: user.id, invite_url: invite_url_fun.(token)}
+      |> InviteEmailWorker.new()
+      |> Oban.insert()
+    end)
+    |> Repo.transaction()
+    |> case do
+      {:ok, %{user: user}} -> {:ok, user}
+      {:error, :user, changeset, _} -> {:error, changeset}
+      {:error, _step, reason, _} -> {:error, reason}
+    end
+  end
+
+  defp enforce_tenant_scope(%Scope{} = scope, attrs) do
+    cond do
+      Scope.super_admin?(scope) ->
+        attrs
+
+      scope.tenant ->
+        attrs
+        |> Map.put("tenant_id", scope.tenant.id)
+        |> Map.put(:tenant_id, scope.tenant.id)
+        |> Map.reject(fn {k, _v} ->
+          k in ["role", :role] && to_string(attrs[k]) == "super_admin"
+        end)
+
+      true ->
+        attrs
+    end
+  end
 end

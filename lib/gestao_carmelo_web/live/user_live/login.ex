@@ -42,8 +42,7 @@ defmodule GestaoCarmeloWeb.UserLive.Login do
       <div class="flex h-full flex-col items-center justify-center overflow-y-auto px-6 py-12 sm:px-10">
         <div class="w-full max-w-md space-y-6">
           <!-- Marca visível apenas no mobile -->
-          <div class="flex items-center justify-center gap-3 lg:hidden">
-          </div>
+          <div class="flex items-center justify-center gap-3 lg:hidden"></div>
 
           <div class="text-center lg:text-left">
             <h1 class="text-2xl font-bold text-carmelo-dark">Entrar</h1>
