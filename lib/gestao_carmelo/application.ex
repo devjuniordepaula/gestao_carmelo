@@ -15,6 +15,8 @@ defmodule GestaoCarmelo.Application do
       {Phoenix.PubSub, name: GestaoCarmelo.PubSub},
       # Start a worker by calling: GestaoCarmelo.Worker.start_link(arg)
       # {GestaoCarmelo.Worker, arg},
+      # Rate limiter em ETS para proteger POST /users/log-in
+      GestaoCarmeloWeb.Plugs.LoginRateLimiter,
       # Start to serve requests, typically the last entry
       GestaoCarmeloWeb.Endpoint
     ]

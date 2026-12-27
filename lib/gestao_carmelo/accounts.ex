@@ -359,8 +359,8 @@ defmodule GestaoCarmelo.Accounts do
   Retorna `nil` se o token for inválido ou expirado.
   """
   def get_user_by_invite_token(token) when is_binary(token) do
-    with {:ok, query} <- UserToken.verify_email_token_query(token, "login"),
-         %User{} = user <- Repo.one(query) do
+    with {:ok, query} <- UserToken.verify_magic_link_token_query(token),
+         {%User{} = user, _token} <- Repo.one(query) do
       user
     else
       _ -> nil

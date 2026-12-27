@@ -17,6 +17,10 @@ defmodule GestaoCarmeloWeb.Router do
     plug :accepts, ["json"]
   end
 
+  pipeline :login_rate_limit do
+    plug GestaoCarmeloWeb.Plugs.LoginRateLimiter, limit: 10, window_ms: 60_000
+  end
+
   scope "/", GestaoCarmeloWeb do
     pipe_through :browser
 
@@ -63,14 +67,15 @@ defmodule GestaoCarmeloWeb.Router do
       live "/users/log-in", UserLive.Login, :new
       live "/users/log-in/:token", UserLive.Confirmation, :new
       live "/convite/:token", UserLive.Invite, :accept
-
-
-      # Convite por e-mail para confirmar conta e definir primeira senha (Fase 2)
-      # live "/:slug/convite/:token", UserLive.Invite, :accept
     end
 
-    post "/users/log-in", UserSessionController, :create
     delete "/users/log-out", UserSessionController, :delete
+  end
+
+  scope "/", GestaoCarmeloWeb do
+    pipe_through [:browser, :login_rate_limit]
+
+    post "/users/log-in", UserSessionController, :create
   end
 
   ## Rotas do SaaS (RBAC + Multi-Tenant)
