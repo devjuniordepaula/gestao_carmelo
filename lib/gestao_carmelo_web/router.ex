@@ -9,7 +9,12 @@ defmodule GestaoCarmeloWeb.Router do
     plug :fetch_live_flash
     plug :put_root_layout, html: {GestaoCarmeloWeb.Layouts, :root}
     plug :protect_from_forgery
-    plug :put_secure_browser_headers
+
+    plug :put_secure_browser_headers, %{
+      "content-security-policy" =>
+        "default-src 'self'; img-src 'self' data: https://i.postimg.cc; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:"
+    }
+
     plug :fetch_current_scope_for_user
   end
 
@@ -18,7 +23,9 @@ defmodule GestaoCarmeloWeb.Router do
   end
 
   pipeline :login_rate_limit do
-    plug GestaoCarmeloWeb.Plugs.LoginRateLimiter, limit: 10, window_ms: 60_000
+    plug GestaoCarmeloWeb.Plugs.LoginRateLimiter,
+      limit: Application.compile_env(:gestao_carmelo, :login_rate_limit, 10),
+      window_ms: 60_000
   end
 
   scope "/", GestaoCarmeloWeb do

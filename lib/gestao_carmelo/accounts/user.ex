@@ -125,8 +125,12 @@ defmodule GestaoCarmelo.Accounts.User do
       max: 72,
       message: "deve ter entre %{count} e 72 caracteres"
     )
-    |> validate_format(:password, ~r/[a-z]/, message: "deve conter pelo menos uma letra minúscula")
-    |> validate_format(:password, ~r/[A-Z]/, message: "deve conter pelo menos uma letra maiúscula")
+    |> validate_format(:password, ~r/[a-z]/,
+      message: "deve conter pelo menos uma letra minúscula"
+    )
+    |> validate_format(:password, ~r/[A-Z]/,
+      message: "deve conter pelo menos uma letra maiúscula"
+    )
     |> validate_format(:password, ~r/[0-9]/, message: "deve conter pelo menos um número")
     |> validate_format(:password, ~r/[^a-zA-Z0-9\s]/,
       message: "deve conter pelo menos um caractere especial (ex.: !@#$%&*)"

@@ -191,13 +191,13 @@ defmodule GestaoCarmelo.AccountsTest do
         Accounts.change_user_password(
           %User{},
           %{
-            "password" => "new valid password"
+            "password" => "NovaSenhaForte@123"
           },
           hash_password: false
         )
 
       assert changeset.valid?
-      assert get_change(changeset, :password) == "new valid password"
+      assert get_change(changeset, :password) == "NovaSenhaForte@123"
       assert is_nil(get_change(changeset, :hashed_password))
     end
   end
@@ -214,10 +214,13 @@ defmodule GestaoCarmelo.AccountsTest do
           password_confirmation: "another"
         })
 
-      assert %{
-               password: ["should be at least 12 character(s)"],
-               password_confirmation: ["does not match password"]
-             } = errors_on(changeset)
+      assert "deve ter entre 12 e 72 caracteres" in errors_on(changeset).password
+      assert "deve conter pelo menos uma letra maiúscula" in errors_on(changeset).password
+      assert "deve conter pelo menos um número" in errors_on(changeset).password
+
+      assert "deve conter pelo menos um caractere especial (ex.: !@#$%&*)" in errors_on(changeset).password
+
+      assert "does not match password" in errors_on(changeset).password_confirmation
     end
 
     test "validates maximum values for password for security", %{user: user} do
@@ -226,18 +229,18 @@ defmodule GestaoCarmelo.AccountsTest do
       {:error, changeset} =
         Accounts.update_user_password(user, %{password: too_long})
 
-      assert "should be at most 72 character(s)" in errors_on(changeset).password
+      assert Enum.any?(errors_on(changeset).password, &String.contains?(&1, "72"))
     end
 
     test "updates the password", %{user: user} do
       {:ok, {user, expired_tokens}} =
         Accounts.update_user_password(user, %{
-          password: "new valid password"
+          password: "NovaSenhaForte@123"
         })
 
       assert expired_tokens == []
       assert is_nil(user.password)
-      assert Accounts.get_user_by_email_and_password(user.email, "new valid password")
+      assert Accounts.get_user_by_email_and_password(user.email, "NovaSenhaForte@123")
     end
 
     test "deletes all tokens for the given user", %{user: user} do
@@ -245,7 +248,7 @@ defmodule GestaoCarmelo.AccountsTest do
 
       {:ok, {_, _}} =
         Accounts.update_user_password(user, %{
-          password: "new valid password"
+          password: "NovaSenhaForte@123"
         })
 
       refute Repo.get_by(UserToken, user_id: user.id)

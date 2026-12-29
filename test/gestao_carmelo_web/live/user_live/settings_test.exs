@@ -21,7 +21,7 @@ defmodule GestaoCarmeloWeb.UserLive.SettingsTest do
 
       assert {:redirect, %{to: path, flash: flash}} = redirect
       assert path == ~p"/users/log-in"
-      assert %{"error" => "You must log in to access this page."} = flash
+      assert %{"error" => "Faça login para acessar esta página."} = flash
     end
 
     test "redirects if user is not in sudo mode", %{conn: conn} do
@@ -33,7 +33,7 @@ defmodule GestaoCarmeloWeb.UserLive.SettingsTest do
         |> live(~p"/users/settings")
         |> follow_redirect(conn, ~p"/users/log-in")
 
-      assert conn.resp_body =~ "You must re-authenticate to access this page."
+      assert conn.resp_body =~ "Confirme seu login novamente para acessar esta página."
     end
   end
 
@@ -137,7 +137,7 @@ defmodule GestaoCarmeloWeb.UserLive.SettingsTest do
         })
 
       assert result =~ "Save Password"
-      assert result =~ "should be at least 12 character(s)"
+      assert result =~ "deve ter entre 12 e 72 caracteres"
       assert result =~ "does not match password"
     end
 
@@ -155,7 +155,7 @@ defmodule GestaoCarmeloWeb.UserLive.SettingsTest do
         |> render_submit()
 
       assert result =~ "Save Password"
-      assert result =~ "should be at least 12 character(s)"
+      assert result =~ "deve ter entre 12 e 72 caracteres"
       assert result =~ "does not match password"
     end
   end
@@ -206,7 +206,7 @@ defmodule GestaoCarmeloWeb.UserLive.SettingsTest do
       assert {:redirect, %{to: path, flash: flash}} = redirect
       assert path == ~p"/users/log-in"
       assert %{"error" => message} = flash
-      assert message == "You must log in to access this page."
+      assert message == "Faça login para acessar esta página."
     end
   end
 end

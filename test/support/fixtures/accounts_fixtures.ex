@@ -8,9 +8,11 @@ defmodule GestaoCarmelo.AccountsFixtures do
 
   alias GestaoCarmelo.Accounts
   alias GestaoCarmelo.Accounts.Scope
+  alias GestaoCarmelo.Repo
+  alias GestaoCarmelo.TenantsFixtures
 
   def unique_user_email, do: "user#{System.unique_integer()}@example.com"
-  def valid_user_password, do: "hello world!"
+  def valid_user_password, do: "SenhaForte@123"
 
   def valid_user_attributes(attrs \\ %{}) do
     Enum.into(attrs, %{
@@ -28,7 +30,10 @@ defmodule GestaoCarmelo.AccountsFixtures do
   end
 
   def user_fixture(attrs \\ %{}) do
-    user = unconfirmed_user_fixture(attrs)
+    attrs_map = Map.new(attrs)
+    tenant_id = Map.get(attrs_map, :tenant_id) || Map.get(attrs_map, "tenant_id")
+
+    user = unconfirmed_user_fixture(attrs_map)
 
     token =
       extract_user_token(fn url ->
@@ -38,8 +43,24 @@ defmodule GestaoCarmelo.AccountsFixtures do
     {:ok, {user, _expired_tokens}} =
       Accounts.login_user_by_magic_link(token)
 
-    user
+    ensure_active_tenant(user, tenant_id)
   end
+
+  defp ensure_active_tenant(%{tenant_id: nil} = user, nil) do
+    tenant = TenantsFixtures.tenant_fixture(%{active: true})
+
+    user
+    |> Ecto.Changeset.change(tenant_id: tenant.id)
+    |> Repo.update!()
+  end
+
+  defp ensure_active_tenant(%{tenant_id: nil} = user, tenant_id) do
+    user
+    |> Ecto.Changeset.change(tenant_id: tenant_id)
+    |> Repo.update!()
+  end
+
+  defp ensure_active_tenant(user, _tenant_id), do: user
 
   def user_scope_fixture do
     user = user_fixture()
@@ -64,7 +85,7 @@ defmodule GestaoCarmelo.AccountsFixtures do
   end
 
   def override_token_authenticated_at(token, authenticated_at) when is_binary(token) do
-    GestaoCarmelo.Repo.update_all(
+    Repo.update_all(
       from(t in Accounts.UserToken,
         where: t.token == ^token
       ),
@@ -74,14 +95,14 @@ defmodule GestaoCarmelo.AccountsFixtures do
 
   def generate_user_magic_link_token(user) do
     {encoded_token, user_token} = Accounts.UserToken.build_email_token(user, "login")
-    GestaoCarmelo.Repo.insert!(user_token)
+    Repo.insert!(user_token)
     {encoded_token, user_token.token}
   end
 
   def offset_user_token(token, amount_to_add, unit) do
     dt = DateTime.add(DateTime.utc_now(:second), amount_to_add, unit)
 
-    GestaoCarmelo.Repo.update_all(
+    Repo.update_all(
       from(ut in Accounts.UserToken, where: ut.token == ^token),
       set: [inserted_at: dt, authenticated_at: dt]
     )

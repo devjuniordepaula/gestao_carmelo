@@ -330,9 +330,8 @@ defmodule GestaoCarmelo.Accounts do
   Convida um novo usuário e enfileira o e-mail de convite no Oban na mesma transação.
   `invite_url_fun` recebe o token gerado e devolve a URL completa.
   """
-  def invite_user(%Scope{} = actor_scope, attrs, invite_url_fun)
-      when is_function(invite_url_fun, 1) do
-    attrs = enforce_tenant_scope(actor_scope, attrs)
+  def invite_user(%Scope{} = scope, attrs, invite_url_fun \\ & &1) do
+    attrs = enforce_tenant_scope(scope, attrs)
 
     Ecto.Multi.new()
     |> Ecto.Multi.insert(:user, User.invite_changeset(%User{}, attrs))
@@ -477,11 +476,9 @@ defmodule GestaoCarmelo.Accounts do
 
       scope.tenant ->
         attrs
+        |> Map.new(fn {k, v} -> {to_string(k), v} end)
         |> Map.put("tenant_id", scope.tenant.id)
-        |> Map.put(:tenant_id, scope.tenant.id)
-        |> Map.reject(fn {k, _v} ->
-          k in ["role", :role] && to_string(attrs[k]) == "super_admin"
-        end)
+        |> Map.reject(fn {k, v} -> k == "role" && to_string(v) == "super_admin" end)
 
       true ->
         attrs

@@ -44,3 +44,5 @@ config :phoenix,
   sort_verified_routes_query_params: true
 
 config :gestao_carmelo, Oban, testing: :manual
+
+config :gestao_carmelo, login_rate_limit: 1_000

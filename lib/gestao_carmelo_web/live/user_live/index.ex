@@ -71,8 +71,7 @@ defmodule GestaoCarmeloWeb.UserLive.Index do
          |> put_flash(:info, "Convite de #{user.email} cancelado.")}
 
       {:error, :already_accepted} ->
-        {:noreply,
-         put_flash(socket, :error, "Este usuário já aceitou o convite e está ativo.")}
+        {:noreply, put_flash(socket, :error, "Este usuário já aceitou o convite e está ativo.")}
 
       {:error, :unauthorized} ->
         {:noreply,
@@ -103,8 +102,7 @@ defmodule GestaoCarmeloWeb.UserLive.Index do
         {:noreply, put_flash(socket, :error, "Você não pode desativar a própria conta.")}
 
       {:error, :unauthorized} ->
-        {:noreply,
-         put_flash(socket, :error, "Você não tem permissão para alterar este usuário.")}
+        {:noreply, put_flash(socket, :error, "Você não tem permissão para alterar este usuário.")}
 
       {:error, _reason} ->
         {:noreply, put_flash(socket, :error, "Não foi possível atualizar o status do usuário.")}
@@ -160,8 +158,7 @@ defmodule GestaoCarmeloWeb.UserLive.Index do
             phx-click="open_invite_modal"
             class="inline-flex items-center justify-center gap-2 rounded-lg bg-carmelo-dark px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-carmelo-medium transition cursor-pointer"
           >
-            <.icon name="hero-envelope" class="size-4" />
-            Convidar usuário
+            <.icon name="hero-envelope" class="size-4" /> Convidar usuário
           </button>
         </div>
 
@@ -239,10 +236,8 @@ defmodule GestaoCarmeloWeb.UserLive.Index do
                         >
                           Cancelar convite
                         </button>
-
                       <% user.id == @current_scope.user.id -> %>
                         <span class="text-xs italic text-[#2C221E]/40">Você</span>
-
                       <% user.active -> %>
                         <button
                           type="button"
@@ -254,7 +249,6 @@ defmodule GestaoCarmeloWeb.UserLive.Index do
                         >
                           Desativar
                         </button>
-
                       <% true -> %>
                         <button
                           type="button"
