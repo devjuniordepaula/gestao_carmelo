@@ -117,7 +117,7 @@ defmodule GestaoCarmeloWeb.Router do
       # live "/financeiro", FinanceiroLive.Index, :index
       # live "/contribuicoes", ContributionLive.Index, :index
       # live "/auditoria", AuditLive.Index, :index
-      # live "/configuracoes", TenantSettingsLive.Edit, :edit
+      live "/configuracoes", TenantSettingsLive.Edit, :edit
     end
   end
 

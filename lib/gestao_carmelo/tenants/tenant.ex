@@ -22,4 +22,24 @@ defmodule GestaoCarmelo.Tenants.Tenant do
     )
     |> unique_constraint(:slug)
   end
+
+  @doc """
+  Changeset restrito para a Diretoria editar os dados da própria fraternidade.
+  Impede alteração de `active`, `slug` e `enabled_modules` (reservados ao Super Admin).
+  """
+  def settings_changeset(tenant, attrs) do
+    tenant
+    |> cast(attrs, [:display_name, :logo_url])
+    |> validate_required([:display_name])
+    |> validate_length(:display_name, min: 3, max: 120)
+    |> validate_change(:logo_url, fn :logo_url, url ->
+      case URI.parse(url) do
+        %URI{scheme: scheme, host: host} when scheme in ["http", "https"] and is_binary(host) ->
+          []
+
+        _ ->
+          [logo_url: "informe uma URL válida iniciando com http:// ou https://"]
+      end
+    end)
+  end
 end

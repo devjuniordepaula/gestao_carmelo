@@ -45,4 +45,30 @@ defmodule GestaoCarmelo.Tenants do
   def change_tenant(%Tenant{} = tenant, attrs \\ %{}) do
     Tenant.changeset(tenant, attrs)
   end
+
+  alias GestaoCarmelo.Accounts.Scope
+  alias GestaoCarmelo.Tenants.Tenant
+
+  @doc """
+  Retorna um changeset para edição das configurações da fraternidade no escopo atual.
+  """
+  def change_tenant_settings(%Tenant{} = tenant, attrs \\ %{}) do
+    Tenant.settings_changeset(tenant, attrs)
+  end
+
+  @doc """
+  Atualiza os dados públicos da fraternidade respeitando o Scope multi-tenant.
+  """
+  def update_tenant_settings(%Scope{} = scope, %Tenant{} = tenant, attrs) do
+    cond do
+      Scope.super_admin?(scope) ||
+          (Scope.diretoria?(scope) && scope.tenant && scope.tenant.id == tenant.id) ->
+        tenant
+        |> Tenant.settings_changeset(attrs)
+        |> Repo.update()
+
+      true ->
+        {:error, :unauthorized}
+    end
+  end
 end
