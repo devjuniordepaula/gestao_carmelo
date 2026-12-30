@@ -32,8 +32,7 @@ defmodule GestaoCarmeloWeb.Router do
     pipe_through :browser
 
     get "/", PageController, :home
-    # Rota pública da lojinha (vamos criar na Fase 5)
-    # live "/:slug/loja", StoreLive.Catalog, :index
+    live "/:slug/loja", StoreLive.Catalog, :index
   end
 
   # Enable LiveDashboard and Swoosh mailbox preview in development
@@ -98,6 +97,7 @@ defmodule GestaoCarmeloWeb.Router do
         {GestaoCarmeloWeb.UserAuth, :require_super_admin}
       ] do
       live "/clientes", TenantLive.Index, :index
+
       # live "/superiores", SuperiorLive.Index, :index
     end
   end
@@ -118,10 +118,11 @@ defmodule GestaoCarmeloWeb.Router do
       live "/contribuicoes", ContributionLive.Index, :index
       live "/auditoria", AuditLive.Index, :index
       live "/configuracoes", TenantSettingsLive.Edit, :edit
+      live "/membros", MembrosLive.Index, :index
     end
   end
 
-  # 3. Membros e Diretoria (somente leitura para :membro)
+  # 3. Membros e Diretoria (somente leitura para :membro; gestão interna para :diretoria/:super_admin)
   scope "/", GestaoCarmeloWeb do
     pipe_through [:browser, :require_authenticated_user]
 
@@ -130,8 +131,8 @@ defmodule GestaoCarmeloWeb.Router do
         {GestaoCarmeloWeb.UserAuth, :require_authenticated},
         {GestaoCarmeloWeb.UserAuth, :require_active_user}
       ] do
-      # live "/estudos", StudyLive.Index, :index
-      # live "/organograma", OrganogramLive.Index, :index
+      live "/estudos", EstudosLive.Index, :index
+      live "/organograma", OrganogramaLive.Index, :index
     end
   end
 
@@ -146,7 +147,7 @@ defmodule GestaoCarmeloWeb.Router do
         {GestaoCarmeloWeb.UserAuth, :require_diretoria},
         {GestaoCarmeloWeb.UserAuth, {:require_module, :store}}
       ] do
-      # live "/gestao", AdminLive.Index, :index
+      live "/gestao", AdminLive.Index, :index
     end
   end
 end

@@ -110,6 +110,14 @@ defmodule GestaoCarmeloWeb.Layouts do
             active={@active_tab == :admin_tenants}
           />
           <.nav_item
+            :if={@is_diretoria || @is_super_admin}
+            href={~p"/membros"}
+            label="Membros e Presença"
+            icon="hero-identification"
+            active={@active_tab == :membros}
+          />
+
+          <.nav_item
             :if={@is_diretoria}
             href={~p"/dashboard"}
             label="Painel"
@@ -138,24 +146,25 @@ defmodule GestaoCarmeloWeb.Layouts do
             active={@active_tab == :auditoria}
           />
           <.nav_item
-            href={~p"/"}
+            href={~p"/organograma"}
             label="Organograma"
             icon="hero-users"
             active={@active_tab == :organograma}
           />
           <.nav_item
-            href={~p"/"}
+            href={~p"/estudos"}
             label="Estudos"
             icon="hero-book-open"
             active={@active_tab == :estudos}
           />
           <.nav_item
             :if={@is_diretoria && @store_enabled}
-            href={~p"/"}
+            href={~p"/loja/gestao"}
             label="Lojinha"
             icon="hero-shopping-bag"
             active={@active_tab == :loja}
           />
+
           <.nav_item
             :if={@is_diretoria}
             href={~p"/usuarios"}
