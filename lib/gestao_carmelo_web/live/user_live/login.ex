@@ -18,10 +18,7 @@ defmodule GestaoCarmeloWeb.UserLive.Login do
         <div class="absolute inset-0 bg-gradient-to-t from-[#2C1A0E]/90 via-[#654321]/25 to-[#2C1A0E]/40" />
 
         <div class="relative z-10 flex items-center gap-3">
-          <div class="flex h-10 w-10 items-center justify-center rounded-full border border-carmelo-gold bg-carmelo-gold/20 text-sm font-bold text-carmelo-gold">
-            GC
-          </div>
-          <span class="text-lg font-semibold tracking-wide text-white">Gestão Carmelo</span>
+
         </div>
 
         <div class="relative z-10 max-w-md space-y-3">
@@ -83,9 +80,9 @@ defmodule GestaoCarmeloWeb.UserLive.Login do
                   required
                   readonly={!!@current_scope}
                   phx-mounted={JS.focus()}
-                  class="w-full rounded-lg border border-carmelo-medium/30 bg-white px-3.5 py-2.5 text-sm text-[#2C221E] placeholder-[#2C221E]/40 outline-none focus:border-carmelo-dark focus:ring-2 focus:ring-carmelo-gold/40"
-                />
-              </div>
+                  class="w-full rounded-lg border border-carmelo-medium/30 bg-white px-3.5 py-2 text-sm text-black placeholder:text-gray-400 outline-none focus:border-carmelo-dark focus:ring-2 focus:ring-carmelo-gold/40"
+
+
 
               <div>
                 <label
@@ -102,7 +99,8 @@ defmodule GestaoCarmeloWeb.UserLive.Login do
                   spellcheck="false"
                   placeholder="Digite sua senha"
                   required
-                  class="w-full rounded-lg border border-carmelo-medium/30 bg-white px-3.5 py-2.5 text-sm text-[#2C221E] placeholder-[#2C221E]/40 outline-none focus:border-carmelo-dark focus:ring-2 focus:ring-carmelo-gold/40"
+                  class="w-full rounded-lg border border-carmelo-medium/30 bg-white px-3.5 py-2 text-sm text-black placeholder:text-gray-400 outline-none focus:border-carmelo-dark focus:ring-2 focus:ring-carmelo-gold/40"
+
                 />
               </div>
 
