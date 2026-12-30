@@ -113,10 +113,10 @@ defmodule GestaoCarmeloWeb.Router do
         {GestaoCarmeloWeb.UserAuth, :require_diretoria}
       ] do
       live "/usuarios", UserLive.Index, :index
-      # live "/dashboard", DashboardLive.Index, :index
-      # live "/financeiro", FinanceiroLive.Index, :index
-      # live "/contribuicoes", ContributionLive.Index, :index
-      # live "/auditoria", AuditLive.Index, :index
+      live "/dashboard", DashboardLive.Index, :index
+      live "/financeiro", FinanceiroLive.Index, :index
+      live "/contribuicoes", ContributionLive.Index, :index
+      live "/auditoria", AuditLive.Index, :index
       live "/configuracoes", TenantSettingsLive.Edit, :edit
     end
   end

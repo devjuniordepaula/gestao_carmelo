@@ -70,8 +70,13 @@ defmodule GestaoCarmeloWeb.TenantSettingsLive.Edit do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope}>
-      <div class="mx-auto max-w-2xl px-4 py-8 space-y-6">
+    <Layouts.saas_shell
+      flash={@flash}
+      current_scope={@current_scope}
+      active_tab={:configuracoes}
+      page_title={@page_title}
+    >
+      <div class="space-y-6">
         <div>
           <h1 class="text-2xl font-bold text-carmelo-dark">Configurações da Fraternidade</h1>
           <p class="mt-1 text-sm text-[#2C221E]/70">
@@ -82,7 +87,7 @@ defmodule GestaoCarmeloWeb.TenantSettingsLive.Edit do
         <div class="rounded-2xl border border-carmelo-medium/15 bg-white p-6 shadow-sm space-y-6">
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 text-sm border-b border-carmelo-medium/10 pb-4">
             <div>
-              <span class="block text-xs font-medium uppercase tracking-wide text-[#2C221E]/50">
+              <span class="block text-xs font-semibold uppercase tracking-wider text-[#2C221E]/50">
                 Slug (identificador)
               </span>
               <span class="mt-1 inline-block font-mono text-carmelo-dark">
@@ -90,7 +95,7 @@ defmodule GestaoCarmeloWeb.TenantSettingsLive.Edit do
               </span>
             </div>
             <div>
-              <span class="block text-xs font-medium uppercase tracking-wide text-[#2C221E]/50">
+              <span class="block text-xs font-semibold uppercase tracking-wider text-[#2C221E]/50">
                 Módulo Lojinha
               </span>
               <span class="mt-1 inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-carmelo-light text-carmelo-dark">
@@ -104,35 +109,53 @@ defmodule GestaoCarmeloWeb.TenantSettingsLive.Edit do
             id="tenant_settings_form"
             phx-change="validate"
             phx-submit="save"
-            class="space-y-4"
+            class="grid grid-cols-1 gap-4 md:grid-cols-2"
           >
-            <.input
-              field={@form[:display_name]}
-              type="text"
-              label="Nome de exibição"
-              placeholder="Ex.: Fraternidade Santa Teresa"
-              required
-            />
+            <div>
+              <label
+                for="tenant_display_name"
+                class="mb-1 block text-sm font-medium text-carmelo-dark"
+              >
+                Nome de exibição
+              </label>
+              <input
+                type="text"
+                id="tenant_display_name"
+                name={@form[:display_name].name}
+                value={@form[:display_name].value}
+                placeholder="Ex.: Fraternidade Santa Teresa"
+                required
+                class="w-full rounded-lg border border-carmelo-medium/30 bg-white px-3.5 py-2 text-sm text-[#2C221E] placeholder:text-[#2C221E]/40 outline-none focus:border-carmelo-dark focus:ring-2 focus:ring-carmelo-gold/40"
+              />
+            </div>
 
-            <.input
-              field={@form[:logo_url]}
-              type="url"
-              label="URL do brasão / logo"
-              placeholder="https://..."
-            />
+            <div>
+              <label for="tenant_logo_url" class="mb-1 block text-sm font-medium text-carmelo-dark">
+                URL do brasão / logo
+              </label>
+              <input
+                type="url"
+                id="tenant_logo_url"
+                name={@form[:logo_url].name}
+                value={@form[:logo_url].value}
+                placeholder="https://..."
+                class="w-full rounded-lg border border-carmelo-medium/30 bg-white px-3.5 py-2 text-sm text-[#2C221E] placeholder:text-[#2C221E]/40 outline-none focus:border-carmelo-dark focus:ring-2 focus:ring-carmelo-gold/40"
+              />
+            </div>
 
-            <div class="flex justify-end pt-2">
-              <.button
+            <div class="md:col-span-2 flex justify-end pt-2">
+              <button
+                type="submit"
                 phx-disable-with="Salvando..."
-                class="rounded-lg bg-carmelo-dark px-5 py-2.5 text-sm font-semibold text-white hover:bg-carmelo-medium transition cursor-pointer"
+                class="inline-flex items-center justify-center rounded-lg bg-carmelo-dark px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-carmelo-medium transition cursor-pointer"
               >
                 Salvar alterações
-              </.button>
+              </button>
             </div>
           </.form>
         </div>
       </div>
-    </Layouts.app>
+    </Layouts.saas_shell>
     """
   end
 end

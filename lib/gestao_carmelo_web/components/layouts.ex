@@ -7,26 +7,8 @@ defmodule GestaoCarmeloWeb.Layouts do
 
   alias GestaoCarmelo.Accounts.Scope
 
-  # Embed all files in layouts/* within this module.
-  # The default root.html.heex file contains the HTML
-  # skeleton of your application, namely HTML headers
-  # and other static content.
   embed_templates "layouts/*"
 
-  @doc """
-  Renders your app layout.
-
-  This function is typically invoked from every template,
-  and it often contains your application menu, sidebar,
-  or similar.
-
-  ## Examples
-
-      <Layouts.app flash={@flash}>
-        <h1>Content</h1>
-      </Layouts.app>
-
-  """
   attr :flash, :map, required: true, doc: "the map of flash messages"
 
   attr :current_scope, :map,
@@ -129,17 +111,31 @@ defmodule GestaoCarmeloWeb.Layouts do
           />
           <.nav_item
             :if={@is_diretoria}
-            href={~p"/"}
+            href={~p"/dashboard"}
             label="Painel"
             icon="hero-home"
             active={@active_tab == :dashboard}
           />
           <.nav_item
             :if={@is_diretoria}
-            href={~p"/"}
+            href={~p"/financeiro"}
             label="Financeiro"
             icon="hero-banknotes"
             active={@active_tab == :financeiro}
+          />
+          <.nav_item
+            :if={@is_diretoria}
+            href={~p"/contribuicoes"}
+            label="Contribuições"
+            icon="hero-currency-dollar"
+            active={@active_tab == :contribuicoes}
+          />
+          <.nav_item
+            :if={@is_diretoria}
+            href={~p"/auditoria"}
+            label="Auditoria"
+            icon="hero-clipboard-document-list"
+            active={@active_tab == :auditoria}
           />
           <.nav_item
             href={~p"/"}
@@ -162,14 +158,14 @@ defmodule GestaoCarmeloWeb.Layouts do
           />
           <.nav_item
             :if={@is_diretoria}
-            href={~p"/"}
+            href={~p"/usuarios"}
             label="Usuários"
             icon="hero-user-group"
             active={@active_tab == :usuarios}
           />
           <.nav_item
             :if={@is_diretoria}
-            href={~p"/"}
+            href={~p"/configuracoes"}
             label="Configurações"
             icon="hero-cog-6-tooth"
             active={@active_tab == :configuracoes}
@@ -226,29 +222,31 @@ defmodule GestaoCarmeloWeb.Layouts do
       <nav class="fixed bottom-0 inset-x-0 z-40 flex h-16 items-center justify-around border-t border-carmelo-medium/20 bg-carmelo-dark text-carmelo-light md:hidden">
         <.mobile_nav_item
           :if={@is_diretoria}
-          href={~p"/"}
+          href={~p"/dashboard"}
+          label="Painel"
+          icon="hero-home"
+          active={@active_tab == :dashboard}
+        />
+        <.mobile_nav_item
+          :if={@is_diretoria}
+          href={~p"/financeiro"}
           label="Caixa"
           icon="hero-banknotes"
           active={@active_tab == :financeiro}
         />
         <.mobile_nav_item
-          href={~p"/"}
-          label="Estudos"
-          icon="hero-book-open"
-          active={@active_tab == :estudos}
+          :if={@is_diretoria}
+          href={~p"/contribuicoes"}
+          label="Mensal."
+          icon="hero-currency-dollar"
+          active={@active_tab == :contribuicoes}
         />
         <.mobile_nav_item
-          href={~p"/"}
-          label="Organog."
-          icon="hero-users"
-          active={@active_tab == :organograma}
-        />
-        <.mobile_nav_item
-          :if={@is_diretoria && @store_enabled}
-          href={~p"/"}
-          label="Loja"
-          icon="hero-shopping-bag"
-          active={@active_tab == :loja}
+          :if={@is_diretoria}
+          href={~p"/usuarios"}
+          label="Usuários"
+          icon="hero-user-group"
+          active={@active_tab == :usuarios}
         />
         <.mobile_nav_item
           href={~p"/users/settings"}
@@ -303,13 +301,6 @@ defmodule GestaoCarmeloWeb.Layouts do
     """
   end
 
-  @doc """
-  Shows the flash group with standard titles and content.
-
-  ## Examples
-
-      <.flash_group flash={@flash} />
-  """
   attr :flash, :map, required: true, doc: "the map of flash messages"
   attr :id, :string, default: "flash-group", doc: "the optional id of flash container"
 
@@ -352,11 +343,6 @@ defmodule GestaoCarmeloWeb.Layouts do
     """
   end
 
-  @doc """
-  Provides dark vs light theme toggle based on themes defined in app.css.
-
-  See <head> in root.html.heex which applies the theme before page load.
-  """
   def theme_toggle(assigns) do
     ~H"""
     <div class="card relative flex flex-row items-center border-2 border-base-300 bg-base-300 rounded-full">
