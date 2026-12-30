@@ -408,7 +408,11 @@ defmodule GestaoCarmeloWeb.MembrosLive.Index do
         <!-- ABA: CONTROLE DE PRESENÇA -->
         <div :if={@active_subtab == :presenca} class="space-y-6">
           <div class="rounded-2xl border border-carmelo-medium/15 bg-white p-5 shadow-sm flex flex-wrap items-end justify-between gap-4">
-            <form phx-change="change_meeting_date" class="flex flex-wrap items-end gap-4">
+            <form
+              id="meeting_date_form"
+              phx-change="change_meeting_date"
+              class="flex flex-wrap items-end gap-4"
+            >
               <div>
                 <label for="meeting_date" class="mb-1 block text-sm font-medium text-carmelo-dark">
                   Data do encontro
