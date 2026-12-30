@@ -18,12 +18,12 @@ defmodule GestaoCarmeloWeb.UserSessionControllerTest do
         })
 
       assert get_session(conn, :user_token)
-      assert redirected_to(conn) == ~p"/"
+      assert redirected_to(conn) == ~p"/organograma"
 
       # Now do a logged in request and assert on the flash
-      conn = get(conn, ~p"/")
+      conn = get(conn, ~p"/organograma")
       response = html_response(conn, 200)
-      assert response =~ "Welcome back!"
+      assert response =~ "Bem-vindo(a) de volta!"
     end
 
     test "logs the user in with remember me", %{conn: conn, user: user} do
@@ -39,7 +39,7 @@ defmodule GestaoCarmeloWeb.UserSessionControllerTest do
         })
 
       assert conn.resp_cookies["_gestao_carmelo_web_user_remember_me"]
-      assert redirected_to(conn) == ~p"/"
+      assert redirected_to(conn) == ~p"/organograma"
     end
 
     test "logs the user in with return to", %{conn: conn, user: user} do
@@ -56,7 +56,7 @@ defmodule GestaoCarmeloWeb.UserSessionControllerTest do
         })
 
       assert redirected_to(conn) == "/foo/bar"
-      assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "Welcome back!"
+      assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "Bem-vindo(a) de volta!"
     end
 
     test "redirects to login page with invalid credentials", %{conn: conn, user: user} do
@@ -80,12 +80,12 @@ defmodule GestaoCarmeloWeb.UserSessionControllerTest do
         })
 
       assert get_session(conn, :user_token)
-      assert redirected_to(conn) == ~p"/"
+      assert redirected_to(conn) == ~p"/organograma"
 
       # Now do a logged in request and assert on the flash
-      conn = get(conn, ~p"/")
+      conn = get(conn, ~p"/organograma")
       response = html_response(conn, 200)
-      assert response =~ "Welcome back!"
+      assert response =~ "Bem-vindo(a) de volta!"
     end
 
     test "confirms unconfirmed user", %{conn: conn, unconfirmed_user: user} do
@@ -99,13 +99,13 @@ defmodule GestaoCarmeloWeb.UserSessionControllerTest do
         })
 
       assert get_session(conn, :user_token)
-      assert redirected_to(conn) == ~p"/"
+      assert redirected_to(conn) == ~p"/organograma"
       assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "User confirmed successfully."
 
       assert Accounts.get_user!(user.id).confirmed_at
 
       # Now do a logged in request and assert on the flash
-      conn = get(conn, ~p"/")
+      conn = get(conn, ~p"/organograma")
       response = html_response(conn, 200)
       assert response =~ "User confirmed successfully."
     end

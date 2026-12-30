@@ -21,7 +21,7 @@ defmodule GestaoCarmeloWeb.UserAuth do
   Logs the user in.
 
   Redirects to the session's `:user_return_to` path
-  or falls back to the `signed_in_path/1`.
+  or falls back to the default path for the user's role.
   """
   def log_in_user(conn, user, params \\ %{}) do
     user_return_to = get_session(conn, :user_return_to)
@@ -29,7 +29,7 @@ defmodule GestaoCarmeloWeb.UserAuth do
     conn
     |> create_or_extend_session(user, params)
     |> delete_session(:user_return_to)
-    |> redirect(to: user_return_to || signed_in_path(conn))
+    |> redirect(to: user_return_to || default_path_for_user(user))
   end
 
   @doc """
@@ -275,12 +275,18 @@ defmodule GestaoCarmeloWeb.UserAuth do
     end)
   end
 
-  @doc "Returns the path to redirect to after log in."
-  def signed_in_path(%Plug.Conn{assigns: %{current_scope: %Scope{user: %Accounts.User{}}}}) do
-    ~p"/users/settings"
+  # Aceita tanto %Plug.Conn{} quanto %Phoenix.LiveView.Socket{}
+  def signed_in_path(%{assigns: %{current_scope: %{user: user}}})
+      when not is_nil(user) do
+    default_path_for_user(user)
   end
 
-  def signed_in_path(_), do: ~p"/"
+  def signed_in_path(_), do: ~p"/users/log-in"
+
+  defp default_path_for_user(%{role: :super_admin}), do: ~p"/admin/clientes"
+  defp default_path_for_user(%{role: :diretoria}), do: ~p"/dashboard"
+  defp default_path_for_user(%{role: :membro}), do: ~p"/organograma"
+  defp default_path_for_user(_), do: ~p"/users/log-in"
 
   @doc """
   Plug for routes that require the user to be authenticated.

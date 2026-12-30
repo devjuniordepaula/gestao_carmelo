@@ -64,7 +64,7 @@ defmodule GestaoCarmeloWeb.UserLive.ConfirmationTest do
       assert Accounts.get_user!(user.id).confirmed_at
       # we are logged in now
       assert get_session(conn, :user_token)
-      assert redirected_to(conn) == ~p"/"
+      assert redirected_to(conn) == ~p"/organograma"
 
       # log out, new conn
       conn = build_conn()
@@ -92,8 +92,7 @@ defmodule GestaoCarmeloWeb.UserLive.ConfirmationTest do
 
       conn = follow_trigger_action(form, conn)
 
-      assert Phoenix.Flash.get(conn.assigns.flash, :info) =~
-               "Welcome back!"
+      assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "Bem-vindo(a) de volta!"
 
       assert Accounts.get_user!(user.id).confirmed_at == user.confirmed_at
 

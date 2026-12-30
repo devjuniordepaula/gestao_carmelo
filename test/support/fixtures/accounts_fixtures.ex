@@ -21,12 +21,15 @@ defmodule GestaoCarmelo.AccountsFixtures do
   end
 
   def unconfirmed_user_fixture(attrs \\ %{}) do
+    attrs_map = Map.new(attrs)
+    tenant_id = Map.get(attrs_map, :tenant_id) || Map.get(attrs_map, "tenant_id")
+
     {:ok, user} =
-      attrs
+      attrs_map
       |> valid_user_attributes()
       |> Accounts.register_user()
 
-    user
+    ensure_active_tenant(user, tenant_id)
   end
 
   def user_fixture(attrs \\ %{}) do

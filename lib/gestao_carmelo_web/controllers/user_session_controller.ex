@@ -9,7 +9,7 @@ defmodule GestaoCarmeloWeb.UserSessionController do
   end
 
   def create(conn, params) do
-    create(conn, params, "Welcome back!")
+    create(conn, params, "Bem-vindo(a) de volta!")
   end
 
   # magic link login
